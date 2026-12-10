@@ -1,19 +1,73 @@
-# DANDI Cache: `<cache-name>`
+# DANDI Cache: `content-id-to-byte-weighted-hill`
 
-`<A short description of what this cache contains and how it is derived.>`
+A mapping from the content ID of every valid, HDF5-backed NWB file on the DANDI archive to the byte-weighted Hill numbers of that file's datasets.
+
+The set of valid NWB files is taken from the [`content-id-to-valid-nwb-file`](https://github.com/dandi-cache/content-id-to-valid-nwb-file) cache, restricted to the entries it marked `true`.
+Only HDF5 assets are processed (Zarr-backed NWB stores are skipped).
+Each HDF5 file is streamed directly from the public DANDI S3 bucket with [remfile](https://github.com/flatironinstitute/remfile) and read with [h5py](https://www.h5py.org/), and only its metadata is read.
+
+## What is computed
+
+The Hill numbers here are **byte-weighted**.
+Each HDF5 dataset in the file is one category, and its weight is the storage HDF5 has allocated for it in the file, as `dataset.id.get_storage_size()` reports it.
+That is the compressed size a reader transfers, not a count of objects or of elements.
+Only the datasets that hold any storage take part.
+
+Let $s_i > 0$ be the allocated storage bytes of dataset $i$, over the $n$ datasets with any storage, and let $p_i = s_i / \sum_j s_j$ be its share of their total.
+Then
+
+$$D_0 = n$$
+
+$$D_1 = \exp\left(-\sum_i p_i \ln p_i\right)$$
+
+$$D_2 = \frac{1}{\sum_i p_i^2}$$
+
+$$D_\infty = \frac{1}{\max_i p_i}$$
+
+Each is an effective number of datasets that the file's bytes are spread across, and $D_0 \ge D_1 \ge D_2 \ge D_\infty \ge 1$.
+A file whose bytes sit almost entirely in one dataset has $D_1$, $D_2$ and $D_\infty$ close to 1, however many datasets it holds.
+
+$D_0$ counts only datasets with storage.
+A dataset with no allocated storage (an empty one, or one whose chunks were never written) is counted in `zero_storage` instead, so $D_0$ can be smaller than the count in [`valid-nwb-file-to-number-of-datasets`](https://github.com/dandi-cache/valid-nwb-file-to-number-of-datasets).
+When no dataset holds any storage, `D0` is `0` and `D1`, `D2` and `D_inf` are `null`.
+
+Every dataset is visited once.
+The walk follows the file's hard links, counts a dataset reachable through several links once by its object address, and does not descend again into a group it has already walked.
+Soft links are not followed, since the target of every soft link is also reached through hard links, and external links are skipped.
+No data is read, and the walk does not iterate over chunks; for a chunked dataset, HDF5 reads the chunk index to sum the allocated sizes.
+
+The same four numbers are also recorded over each dataset's logical (uncompressed) size, the number of elements times NumPy's size of one element, with a scalar counting as one element.
+They come from the shape and type that opening a dataset already reads, so they cost no extra request.
+
+| Field | Meaning |
+| --- | --- |
+| `D0`, `D1`, `D2`, `D_inf` | The byte-weighted Hill numbers above, over allocated storage. |
+| `total_storage_bytes` | The allocated storage of all datasets in the file. |
+| `datasets_walked` | The number of datasets visited. |
+| `zero_storage` | The number of datasets with no allocated storage. |
+| `D0_logical`, `D1_logical`, `D2_logical`, `D_inf_logical` | The same numbers over logical sizes, over the datasets with a logical size above zero. |
+| `total_logical_bytes` | The logical size of all datasets in the file. |
+
+Each line of the derivatives is a JSON object of the form:
+
+```json
+{"<content_id>": {"D0": 87, "D1": 1.2461168413191348, "D2": 1.0867441407338505, "D_inf": 1.0427778008633812, "total_storage_bytes": 34692026644, "datasets_walked": 87, "zero_storage": 0, "D0_logical": 87, "D1_logical": 1.9674081947274236, "D2_logical": 1.6000799571684068, "D_inf_logical": 1.3101447220097922, "total_logical_bytes": 44502771872}}
+```
+
+Values are stored at full double precision.
+
+These are the numbers `hill_metrics` and `walk_file` compute in `analysis/access_vs_structure/byte_weighted_structure.py` of [dandi/s3-log-extraction](https://github.com/dandi/s3-log-extraction) at commit [`3f7de39`](https://github.com/dandi/s3-log-extraction/blob/3f7de390958478d4926b118a1e6766c770d38d55/analysis/access_vs_structure/byte_weighted_structure.py), run with `BYTE_WEIGHTED_SKIP_CHUNK_COUNT=1`.
 
 Updated frequently.
 
 Primarily for use by developers.
-
-> **Note:** Throughout this template, `<cache-name>` refers to the hyphenated repository name (e.g., `my-cache`) and `<cache_name>` refers to the underscored form used for file and variable names (e.g., `my_cache`).
 
 
 
 ## One-time use
 
 If you only plan to use this cache infrequently or from disparate locations, you can directly download the latest version of the cache as a compressed [JSON Lines](https://jsonlines.org/) file from the `dist` branch.
-Each line is a single-key object, `{"<key>": <value>}`, and each key appears once.
+Each line is a single-key object, `{"<content_id>": {...}}`, and each content ID appears once.
 
 ### Python API (recommended)
 
@@ -22,30 +76,30 @@ import gzip
 import json
 import urllib.request
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.jsonl.gz"
+url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.jsonl.gz"
 with urllib.request.urlopen(url) as response:
     lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
-<cache_name> = {key: value for line in lines if line for key, value in json.loads(line).items()}
+content_id_to_byte_weighted_hill = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
 ### Save to file
 
 ```bash
-curl https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.jsonl.gz -o <cache_name>.jsonl.gz
+curl https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.jsonl.gz -o content_id_to_byte_weighted_hill.jsonl.gz
 ```
 
 ### Outputs past 50 MiB
 
-An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/<cache_name>.zarr/`.
+An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/content_id_to_byte_weighted_hill.zarr/`.
 Its chunk files are gzip-compressed pieces of the same JSON Lines, each holding whole lines, so list them and read them in order.
 [`valid-nwb-file-to-array-sizes`](https://github.com/dandi-cache/valid-nwb-file-to-array-sizes) is a cache published this way.
 
 ```python
 import gzip, json, urllib.request
 
-chunks = "https://api.github.com/repos/dandi-cache/<cache-name>/contents/derivatives/<cache_name>.zarr/stream/c?ref=dist"
+chunks = "https://api.github.com/repos/dandi-cache/content-id-to-byte-weighted-hill/contents/derivatives/content_id_to_byte_weighted_hill.zarr/stream/c?ref=dist"
 files = sorted((entry["download_url"] for entry in json.load(urllib.request.urlopen(chunks))), key=lambda url: int(url.rsplit("/", 1)[1]))
-<cache_name> = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
+content_id_to_byte_weighted_hill = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 Any Zarr library can also open the store over HTTP and fetch only the chunks it needs.
@@ -53,7 +107,7 @@ Any Zarr library can also open the store over HTTP and fetch only the chunks it 
 ```python
 import zarr  # pip install "zarr>=3" fsspec aiohttp
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.zarr"
+url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 ```
@@ -65,13 +119,13 @@ first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 If you plan on using this cache regularly, clone the `derivatives` branch of this repository:
 
 ```bash
-git clone --branch derivatives https://github.com/dandi-cache/<cache-name>.git
+git clone --branch derivatives https://github.com/dandi-cache/content-id-to-byte-weighted-hill.git
 ```
 
 Or, if you prefer [DataLad](https://www.datalad.org/):
 
 ```bash
-datalad clone https://github.com/dandi-cache/<cache-name>.git --branch derivatives
+datalad clone https://github.com/dandi-cache/content-id-to-byte-weighted-hill.git --branch derivatives
 ```
 
 The `derivatives` branch also keeps the log of every update under `logs/`, next to the results it produced.
@@ -81,7 +135,7 @@ Then set up a CRON on your system to pull the latest version of the cache at you
 For example, through `crontab -e`, add:
 
 ```bash
-0 0 * * * git -C /path/to/<cache-name> pull
+0 0 * * * git -C /path/to/content-id-to-byte-weighted-hill pull
 ```
 
 This will minimize data overhead by only loading the most recent changes.
@@ -91,8 +145,8 @@ Each output is a store on the `derivatives` branch, where it is the whole log, u
 ```python
 import json, pathlib
 
-chunks = sorted(pathlib.Path("<cache-name>/derivatives/<cache_name>.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
-<cache_name> = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
+chunks = sorted(pathlib.Path("content-id-to-byte-weighted-hill/derivatives/content_id_to_byte_weighted_hill.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
+content_id_to_byte_weighted_hill = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 
@@ -106,66 +160,10 @@ import json
 
 import zarr  # zarr>=3, with fsspec and aiohttp to read over HTTP
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/derivatives/derivatives/<cache_name>.zarr"
+url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/derivatives/derivatives/content_id_to_byte_weighted_hill.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 lines = stream[:].tobytes().decode("utf-8").splitlines()
-<cache_name> = {key: value for line in lines if line for key, value in json.loads(line).items()}
+content_id_to_byte_weighted_hill = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
-Without Zarr, each chunk is a plain file of whole lines at `derivatives/<cache_name>.zarr/stream/c/<n>`, read in order of `n`.
-
-
-## How it works
-
-This cache is one operation; everything around it is shared.
-The pipeline, the library its update code is written against and the container base image come from [`dandi-cache-utils`](https://github.com/dandi-cache/dandi-cache-utils); the CI that runs them comes from [`dandi-cache-action`](https://github.com/dandi-cache/dandi-cache-action).
-So this repository holds only what makes this cache different from its siblings: `cache.toml` (what it is), `code/update.py` (what it does, per item), `envs/pyproject.toml` (its own dependencies) and a schedule.
-
-It uses three branches:
-
-- **`main`** holds only that: the declaration, the update logic, the runtime container definition, and the two workflows that call the shared actions.
-- [**`derivatives`**](https://github.com/dandi-cache/cache-template/tree/derivatives) is a persistent [DataLad](https://www.datalad.org/) dataset on its own branch.
-  Each update is recorded there with `datalad containers-run`, so every revision carries full provenance of the exact command, the input subdataset commit, the output diff, the runtime container image digest, and the run's own log under `logs/`.
-- **`dist`** is the lightweight publication artifact consumed by downstream users and preferred for one-time downloads.
-  Only the outputs declared in `cache.toml` are published to it.
-
-The processing runs inside a published container image (`ghcr.io/dandi-cache/<cache-name>:latest`) built `FROM` the shared base image.
-That base carries the `dandi_cache_utils` library *and* the orchestration script, which CI extracts from the image and runs on the runner — so the image digest recorded in each run's provenance pins the orchestration and the runtime together, and a recorded run can be reproduced from the digest alone.
-
-The repository is described as a [BIDS study dataset](https://bids-specification.readthedocs.io/en/stable/common-principles.html#study-dataset) via a `dataset_description.json` that the pipeline renders from `cache.toml` onto the published branches (`DatasetType: "study"`).
-Future enhancements may improve the provenance tracking through this mechanism in line with BEP028.
-
-
-
-## Repository setup
-
-After generating a repository from this template, the full setup checklist lives in [`skills/setup-cache/SKILL.md`](skills/setup-cache/SKILL.md): filling in `cache.toml`, choosing an input mode, implementing the per-item operation against `dandi_cache_utils`, and removing the template scaffolding (this section and the **How it works** section above included).
-
-Setting up a cache is filling in a declaration and writing one function.
-If you find yourself writing a pipeline, a logging setup, an argument parser, or a compression step, stop: it already exists in the shared library, and the skill says where.
-
-### Installing the skills
-
-The agent skills under `skills/` are in the open [Agent Skills](https://agentskills.io) format, one versioned [APM](https://microsoft.github.io/apm/) package each, so any coding agent can use them.
-After cloning, install them where agents look for them:
-
-```bash
-pip install apm-cli
-apm install --frozen
-```
-
-This restores `.agents/skills/` and `.claude/skills/` from `apm.lock.yaml`.
-Both directories are generated and ignored by git, so no agent discovers the skills until this has run, although any agent can still read a `SKILL.md` under `skills/` directly (see "Skills" in `AGENTS.md`).
-
-To use the skills from another checkout, add this repository as a Claude Code plugin marketplace:
-
-```text
-/plugin marketplace add dandi-cache/cache-template
-/plugin install dandi-cache@cache-template
-```
-
-### With an AI coding agent
-
-Open a session with your coding agent in the freshly generated repository, install the skills as above, and start from a prompt like:
-
-> Set up this new DANDI cache using the setup-cache skill. The cache should `<describe what this cache computes, where its inputs come from, and how often it should update>`. Open the result as a single setup PR.
+Without Zarr, each chunk is a plain file of whole lines at `derivatives/content_id_to_byte_weighted_hill.zarr/stream/c/<n>`, read in order of `n`.
