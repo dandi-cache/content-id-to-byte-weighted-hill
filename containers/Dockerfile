@@ -15,8 +15,8 @@
 FROM ghcr.io/dandi-cache/dandi-cache-utils:nwb
 
 # The source label associates the image on the GitHub Container Registry with this repository.
-LABEL org.opencontainers.image.source="https://github.com/dandi-cache/content-id-to-byte-weighted-hill"
-LABEL org.opencontainers.image.description="The pinned runtime environment for the DANDI Cache content-id-to-byte-weighted-hill update pipeline."
+LABEL org.opencontainers.image.source="https://github.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers"
+LABEL org.opencontainers.image.description="The pinned runtime environment for the DANDI Cache valid-nwb-file-to-byte-weighted-hill-numbers update pipeline."
 
 # This cache's own processing dependencies, installed whether or not it has any: an empty
 # `dependencies` list resolves to an empty install, so the image's contents follow from

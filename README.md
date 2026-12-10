@@ -1,4 +1,4 @@
-# DANDI Cache: `content-id-to-byte-weighted-hill`
+# DANDI Cache: `valid-nwb-file-to-byte-weighted-hill-numbers`
 
 A mapping from the content ID of every valid, HDF5-backed NWB file on the DANDI archive to the byte-weighted Hill numbers of that file's datasets.
 
@@ -78,30 +78,30 @@ import gzip
 import json
 import urllib.request
 
-url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.jsonl.gz"
+url = "https://raw.githubusercontent.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers/refs/heads/dist/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.jsonl.gz"
 with urllib.request.urlopen(url) as response:
     lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
-content_id_to_byte_weighted_hill = {key: value for line in lines if line for key, value in json.loads(line).items()}
+valid_nwb_file_to_byte_weighted_hill_numbers = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
 ### Save to file
 
 ```bash
-curl https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.jsonl.gz -o content_id_to_byte_weighted_hill.jsonl.gz
+curl https://raw.githubusercontent.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers/refs/heads/dist/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.jsonl.gz -o valid_nwb_file_to_byte_weighted_hill_numbers.jsonl.gz
 ```
 
 ### Outputs past 50 MiB
 
-An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/content_id_to_byte_weighted_hill.zarr/`.
+An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr/`.
 Its chunk files are gzip-compressed pieces of the same JSON Lines, each holding whole lines, so list them and read them in order.
 [`valid-nwb-file-to-array-sizes`](https://github.com/dandi-cache/valid-nwb-file-to-array-sizes) is a cache published this way.
 
 ```python
 import gzip, json, urllib.request
 
-chunks = "https://api.github.com/repos/dandi-cache/content-id-to-byte-weighted-hill/contents/derivatives/content_id_to_byte_weighted_hill.zarr/stream/c?ref=dist"
+chunks = "https://api.github.com/repos/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers/contents/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr/stream/c?ref=dist"
 files = sorted((entry["download_url"] for entry in json.load(urllib.request.urlopen(chunks))), key=lambda url: int(url.rsplit("/", 1)[1]))
-content_id_to_byte_weighted_hill = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
+valid_nwb_file_to_byte_weighted_hill_numbers = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 Any Zarr library can also open the store over HTTP and fetch only the chunks it needs.
@@ -109,7 +109,7 @@ Any Zarr library can also open the store over HTTP and fetch only the chunks it 
 ```python
 import zarr  # pip install "zarr>=3" fsspec aiohttp
 
-url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/refs/heads/dist/derivatives/content_id_to_byte_weighted_hill.zarr"
+url = "https://raw.githubusercontent.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers/refs/heads/dist/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 ```
@@ -121,13 +121,13 @@ first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 If you plan on using this cache regularly, clone the `derivatives` branch of this repository:
 
 ```bash
-git clone --branch derivatives https://github.com/dandi-cache/content-id-to-byte-weighted-hill.git
+git clone --branch derivatives https://github.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers.git
 ```
 
 Or, if you prefer [DataLad](https://www.datalad.org/):
 
 ```bash
-datalad clone https://github.com/dandi-cache/content-id-to-byte-weighted-hill.git --branch derivatives
+datalad clone https://github.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers.git --branch derivatives
 ```
 
 The `derivatives` branch also keeps the log of every update under `logs/`, next to the results it produced.
@@ -137,7 +137,7 @@ Then set up a CRON on your system to pull the latest version of the cache at you
 For example, through `crontab -e`, add:
 
 ```bash
-0 0 * * * git -C /path/to/content-id-to-byte-weighted-hill pull
+0 0 * * * git -C /path/to/valid-nwb-file-to-byte-weighted-hill-numbers pull
 ```
 
 This will minimize data overhead by only loading the most recent changes.
@@ -147,8 +147,8 @@ Each output is a store on the `derivatives` branch, where it is the whole log, u
 ```python
 import json, pathlib
 
-chunks = sorted(pathlib.Path("content-id-to-byte-weighted-hill/derivatives/content_id_to_byte_weighted_hill.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
-content_id_to_byte_weighted_hill = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
+chunks = sorted(pathlib.Path("valid-nwb-file-to-byte-weighted-hill-numbers/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
+valid_nwb_file_to_byte_weighted_hill_numbers = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 
@@ -162,10 +162,10 @@ import json
 
 import zarr  # zarr>=3, with fsspec and aiohttp to read over HTTP
 
-url = "https://raw.githubusercontent.com/dandi-cache/content-id-to-byte-weighted-hill/derivatives/derivatives/content_id_to_byte_weighted_hill.zarr"
+url = "https://raw.githubusercontent.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers/derivatives/derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 lines = stream[:].tobytes().decode("utf-8").splitlines()
-content_id_to_byte_weighted_hill = {key: value for line in lines if line for key, value in json.loads(line).items()}
+valid_nwb_file_to_byte_weighted_hill_numbers = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
-Without Zarr, each chunk is a plain file of whole lines at `derivatives/content_id_to_byte_weighted_hill.zarr/stream/c/<n>`, read in order of `n`.
+Without Zarr, each chunk is a plain file of whole lines at `derivatives/valid_nwb_file_to_byte_weighted_hill_numbers.zarr/stream/c/<n>`, read in order of `n`.

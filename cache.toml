@@ -2,7 +2,7 @@
 # cache's own update code, so the two cannot disagree.
 
 [cache]
-name = "content-id-to-byte-weighted-hill"
+name = "valid-nwb-file-to-byte-weighted-hill-numbers"
 
 # Upstream cache, registered as a DataLad input subdataset and pinned in every run's provenance,
 # so each result records the exact input commit it was computed from.
@@ -31,5 +31,5 @@ testing_limit = 2
 #
 #   dandi-cache dataset-description --declared --output dataset_description.json
 [description]
-title = "content-id-to-byte-weighted-hill"
+title = "valid-nwb-file-to-byte-weighted-hill-numbers"
 authors = ["Cody Baker"]
