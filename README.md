@@ -57,6 +57,8 @@ Each line of the derivatives is a JSON object of the form:
 Values are stored at full double precision.
 
 These are the numbers `hill_metrics` and `walk_file` compute in `analysis/access_vs_structure/byte_weighted_structure.py` of [dandi/s3-log-extraction](https://github.com/dandi/s3-log-extraction) at commit [`3f7de39`](https://github.com/dandi/s3-log-extraction/blob/3f7de390958478d4926b118a1e6766c770d38d55/analysis/access_vs_structure/byte_weighted_structure.py), run with `BYTE_WEIGHTED_SKIP_CHUNK_COUNT=1`.
+They were checked against every one of the 3,557 files in its `byte_weighted.csv`.
+`D0` and `total_storage_bytes` agree exactly, and `D1`, `D2` and `D_inf` to within floating-point rounding.
 
 Updated frequently.
 

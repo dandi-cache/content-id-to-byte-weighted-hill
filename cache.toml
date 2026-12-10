@@ -15,9 +15,12 @@ name = "content-id-to-valid-nwb-file"
 # Streaming each file's metadata is heavy enough that a single run cannot clear the backlog, so a
 # run advances it by a bounded batch.
 #
-# TODO: size from the validation sample.
+# Sized from a first batch of 2,000 files in content-ID order, walked `WORKERS` (eight) at a time:
+# a median of 1.4 s and a mean of 9.3 s per file, with a long tail of files whose chunk indexes take
+# minutes to read (the slowest took 36). Resampling it puts a run of 6,000 at about 130 minutes
+# typically and 170 at the 99th percentile, inside the job's 330-minute timeout with margin.
 [operations.update]
-limit = 4500
+limit = 6000
 # A testing run streams whole NWB files from the archive, so two is enough to exercise the read,
 # the walk, the child process, the error routing and the write.
 testing_limit = 2

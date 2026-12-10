@@ -34,13 +34,15 @@ import h5py
 
 #: Seconds one file may take, from opening it to the last dataset's storage size.
 #:
-#: The slowest file of the validation sample took about TODO minutes. A file past this is left
-#: unrecorded and retried by a later run.
-WALK_TIMEOUT_SECONDS = 60 * 60
+#: The slowest of some 5,600 files walked in validation took 36 minutes, a file whose chunk indexes
+#: HDF5 reads over HTTP one node at a time. This is for a read that hangs, not a slow file. A file
+#: past it is left unrecorded and retried by a later run.
+WALK_TIMEOUT_SECONDS = 90 * 60
 
 #: Files walked at once. A walk spends nearly all of its time waiting on HTTP reads of one file's
 #: metadata, in a child process of its own, so several at a time cut a batch's wall-clock time
-#: without loading the runner's four cores.
+#: without loading the runner's four cores. `remfile` caps its cache at 1 GB per file, so eight
+#: children stay well inside a 16 GB runner even when all of them are walking large files.
 WORKERS = 8
 
 
