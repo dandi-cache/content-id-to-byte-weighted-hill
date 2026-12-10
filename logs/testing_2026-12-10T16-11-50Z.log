@@ -1,0 +1,8 @@
+2026-12-10T16:11:50Z INFO Logging to /tmp/logs/testing_2026-12-10T16-11-50Z.log.
+2026-12-10T16:11:50Z INFO Update valid-nwb-file-to-byte-weighted-hill-numbers (base directory /tmp; testing mode).
+2026-12-10T16:11:51Z INFO Processing 2 items (0 already recorded).
+2026-12-10T16:11:53Z INFO [1/2] 0000e170-82a4-40de-8624-9d9d4cb943bd: D0 48, D1 1.0002, 0.08 GB stored; 1.2 s; peak memory 221 MiB.
+2026-12-10T16:11:53Z INFO [2/2] 00003b22-9c54-4d15-afae-42ea9816c146: D0 110, D1 17.1619, 0.00 GB stored; 1.9 s; peak memory 221 MiB.
+2026-12-10T16:11:53Z INFO Wrote 2 records to /tmp/derivatives/testing_valid_nwb_file_to_byte_weighted_hill_numbers.zarr (2 new, 0 failed) in 0.0 min (peak memory 221 MiB).
+2026-12-10T16:11:53Z INFO Batch summary: considered=2 new=2 failed=0 left=0 stopped=none
+2026-12-10T16:11:54Z INFO Progress: 2 of 229,504 candidates recorded (0.0%).
