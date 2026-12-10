@@ -5,4 +5,5 @@
 	branch = derivatives
 [submodule "workspace"]
 	path = workspace
-	url = ./workspace
+	url = ../valid-nwb-file-to-byte-weighted-hill-numbers.git
+	datalad-url = https://github.com/dandi-cache/valid-nwb-file-to-byte-weighted-hill-numbers.git
