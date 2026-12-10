@@ -10,7 +10,11 @@ permissions:
 
 on:
   schedule:
-    - cron: "0 0 * * *"  # TODO: set this cache's schedule.
+    # GitHub delays and drops scheduled runs that fall on the hour, so this one runs at a minute of
+    # its own. Hourly, so the runs follow one another: a run still going when the hour comes round
+    # leaves the next one queued, and the shared action skips that one once it starts, so a long run
+    # costs at most an hour of idle rather than waiting for a fixed slot.
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       testing:
@@ -19,7 +23,7 @@ on:
         type: boolean
         default: false
       limit:
-        description: "Cap on the items this run works through, overriding cache.toml. The run still publishes the complete cache. Leave empty to use the declared limit."
+        description: "Cap on the newly valid content IDs processed this run, overriding the limit in cache.toml. The run still publishes the complete cache; the rest waits for the next one."
         required: false
         type: string
         default: ""
@@ -33,10 +37,6 @@ concurrency:
 
 jobs:
   Update:
-    # Never in the template itself, where the schedule above would run a real update every night
-    # against `<cache-name>` and mail the failure. A generated cache is not this repository, so the
-    # condition is true there and the job runs; leaving the line in costs that cache nothing.
-    if: github.repository != 'dandi-cache/cache-template'
     runs-on: ubuntu-latest
     permissions:
       contents: read
